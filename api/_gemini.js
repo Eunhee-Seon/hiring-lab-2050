@@ -3,15 +3,23 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-helium'
 class UserError extends Error { constructor(status, message) { super(message); this.status = status } }
 
 async function gemini({ system, input, thinking, maxTokens, timeout }) {
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+  const signal = AbortSignal.timeout(timeout)
+  const call = () => fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim(), 'Api-Revision': '2026-05-20' },
     body: JSON.stringify({
       model: MODEL, store: false, system_instruction: system, input,
       generation_config: { thinking_level: thinking, max_output_tokens: maxTokens }
     }),
-    signal: AbortSignal.timeout(timeout)
+    signal
   })
+  // Google이 잠시 붐빌 때만 두 번까지 다시 시도한다
+  let res = await call()
+  for (const wait of [1500, 4000]) {
+    if (![500, 503].includes(res.status)) break
+    await new Promise(r => setTimeout(r, wait))
+    res = await call()
+  }
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     console.error('gemini', res.status, body?.error?.status, body?.error?.message)
