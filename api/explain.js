@@ -8,5 +8,5 @@ const system = `한국 채용시장 통계를 회사의 채용 담당자에게 �
 - 대비할 일은 채용 담당자가 실행할 수 있는 것 3가지만, 지금 할 일과 몇 년에 걸쳐 할 일을 구분해 적습니다.
 - 전체 700자 안팎, 별표나 샵 같은 마크다운 기호 없이 일반 글로 씁니다.`
 
-module.exports = handler(async input => ({ text: await gemini({ system, input, thinking: 'low', maxTokens: 8000, timeout: 110000 }) }), 20000)
+module.exports = handler(async input => ({ text: await gemini({ system, input, thinking: 'low', maxTokens: 8000, timeout: 25000 }) }), 20000)
 module.exports.config = { maxDuration: 120 }

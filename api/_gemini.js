@@ -1,25 +1,32 @@
 const MODEL = process.env.GEMINI_MODEL || 'gemini-helium'
+const FALLBACK = 'gemini-3.5-flash-lite'
 
 class UserError extends Error { constructor(status, message) { super(message); this.status = status } }
 
+// 본 모델이 붐비거나 답이 늦으면 한 번 더 부르고, 그래도 안 되면 예비 모델을 쓴다
+const TRIES = [{ model: MODEL, wait: 0 }, { model: MODEL, wait: 1500 }, { model: FALLBACK, wait: 0 }]
 async function gemini({ system, input, thinking, maxTokens, timeout }) {
-  const signal = AbortSignal.timeout(timeout)
-  const call = () => fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim(), 'Api-Revision': '2026-05-20' },
-    body: JSON.stringify({
-      model: MODEL, store: false, system_instruction: system, input,
-      generation_config: { thinking_level: thinking, max_output_tokens: maxTokens }
-    }),
-    signal
-  })
-  // Google이 잠시 붐빌 때만 두 번까지 다시 시도한다
-  let res = await call()
-  for (const wait of [1500, 4000]) {
-    if (![500, 503].includes(res.status)) break
-    await new Promise(r => setTimeout(r, wait))
-    res = await call()
+  let res
+  for (const { model, wait } of TRIES) {
+    if (wait) await new Promise(r => setTimeout(r, wait))
+    try {
+      res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim(), 'Api-Revision': '2026-05-20' },
+        body: JSON.stringify({
+          model, store: false, system_instruction: system, input,
+          generation_config: { thinking_level: thinking, max_output_tokens: maxTokens }
+        }),
+        signal: AbortSignal.timeout(timeout)
+      })
+    } catch (e) {
+      console.error('gemini', model, e.name)
+      res = null
+    }
+    if (res && res.status < 500) break
+    if (res) console.error('gemini', model, res.status)
   }
+  if (!res) throw new UserError(504, 'Gemini 답변이 너무 오래 걸립니다. 잠시 뒤 다시 눌러주세요.')
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     console.error('gemini', res.status, body?.error?.status, body?.error?.message)
