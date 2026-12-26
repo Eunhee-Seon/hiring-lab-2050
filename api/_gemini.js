@@ -1,17 +1,14 @@
-const crypto = require('node:crypto')
 const MODEL = process.env.GEMINI_MODEL || 'gemini-helium'
-const hash = s => crypto.createHash('sha256').update(String(s)).digest()
 
 class UserError extends Error { constructor(status, message) { super(message); this.status = status } }
 
-async function gemini({ system, input, schema, thinking, maxTokens, timeout }) {
+async function gemini({ system, input, thinking, maxTokens, timeout }) {
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim(), 'Api-Revision': '2026-05-20' },
     body: JSON.stringify({
       model: MODEL, store: false, system_instruction: system, input,
-      generation_config: { thinking_level: thinking, max_output_tokens: maxTokens },
-      ...(schema && { response_format: { type: 'text', mime_type: 'application/json', schema } })
+      generation_config: { thinking_level: thinking, max_output_tokens: maxTokens }
     }),
     signal: AbortSignal.timeout(timeout)
   })
@@ -46,22 +43,17 @@ function sameSite(req) {
   if (!host || host !== (req.headers['x-forwarded-host'] || req.headers.host)) throw new UserError(403, '이 사이트의 화면에서만 쓸 수 있습니다.')
 }
 
-const handler = (run, { open = false, maxInput = 60000 } = {}) => async (req, res) => {
+const handler = (run, maxInput) => async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   try {
     if (req.method !== 'POST') throw new UserError(405, '화면의 버튼으로 사용하세요.')
     if (!process.env.GEMINI_API_KEY?.trim()) throw new UserError(503, 'Vercel에 GEMINI_API_KEY가 없습니다.')
     sameSite(req)
-    if (!open && !process.env.GEMINI_PASSWORD?.trim()) throw new UserError(503, 'Vercel에 GEMINI_PASSWORD를 넣고 다시 배포해야 쓸 수 있습니다.')
     let body
     try { body = req.body } catch { throw new UserError(400, '요청 형식이 맞지 않습니다.') }
-    if (!open && !crypto.timingSafeEqual(hash(body?.password ?? ''), hash(process.env.GEMINI_PASSWORD.trim()))) {
-      await new Promise(r => setTimeout(r, 1000))
-      throw new UserError(401, '비밀번호가 맞지 않습니다.')
-    }
-    const input = JSON.stringify(body.data ?? null)
+    const input = JSON.stringify(body?.data ?? null)
     if (input.length < 3 || input.length > maxInput) throw new UserError(400, '보낸 자료의 크기가 맞지 않습니다.')
-    if (open) limit(req)
+    limit(req)
     res.status(200).json(await run(input))
   } catch (e) {
     if (e instanceof UserError) return res.status(e.status).json({ error: e.message })
@@ -69,4 +61,4 @@ const handler = (run, { open = false, maxInput = 60000 } = {}) => async (req, re
     res.status(e.name === 'TimeoutError' ? 504 : 500).json({ error: e.name === 'TimeoutError' ? 'Gemini 답변이 너무 오래 걸립니다. 다시 눌러주세요.' : '처리 중 문제가 생겼습니다. 다시 눌러주세요.' })
   }
 }
-module.exports = { gemini, handler, UserError, MODEL }
+module.exports = { gemini, handler }

@@ -33,11 +33,10 @@
 - `data.js`: 통계, 지도 경계, 시나리오 가정
 - `vendor/xlsx.js`: [SheetJS](https://sheetjs.com) (Apache License 2.0, 파일 안에 전문 포함). 엑셀 기능을 쓸 때만 내려받습니다.
 
-- `api/`: Gemini 해설과 추정을 처리하는 Vercel 서버 코드
+- `api/`: Gemini 해설을 처리하는 Vercel 서버 코드
 
 ## Gemini 설정
 
-Vercel의 Settings → Environment Variables에 두 값을 넣고 다시 배포합니다. 해설은 키만 있으면 누구나 쓸 수 있고(1인당 1시간 10회 정도로 제한), 장기 추정은 비밀번호까지 있어야 쓸 수 있습니다.
+Vercel의 Settings → Environment Variables에 키를 넣고 다시 배포합니다. 방문자 누구나 쓸 수 있고, 1인당 1시간 10회 정도로 제한합니다. Google에서 월 사용 한도를 함께 걸어 두세요.
 
 - `GEMINI_API_KEY`: Google AI Studio에서 받은 키
-- `GEMINI_PASSWORD`: 장기 추정에 쓸 비밀번호. 추측하기 어렵게 길게 정하세요.
