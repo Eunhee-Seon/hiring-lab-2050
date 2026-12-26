@@ -8,3 +8,4 @@
 @media(max-width:700px){main,.wrap{width:min(1240px,92%)}.timeline .row:first-child{gap:6px}}
 section ul{margin:6px 0 0;padding-left:20px}section li{margin:4px 0}input[type=password]{width:150px}
 .words table{white-space:normal}.words td,.words th{text-align:left;vertical-align:top}.words td:first-child{white-space:nowrap}@media(max-width:700px){.insight td,.insight th{padding:8px 6px;font-size:13px;white-space:normal}.insight .link{padding:0}}
+@media(max-width:700px){.words td:first-child,.words .link{white-space:normal}.words td:first-child{min-width:52px}}

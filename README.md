@@ -37,7 +37,7 @@
 
 ## Gemini 설정
 
-Vercel의 Settings → Environment Variables에 두 값을 넣고 다시 배포합니다. 둘 중 하나라도 없으면 Gemini 기능은 작동하지 않습니다.
+Vercel의 Settings → Environment Variables에 두 값을 넣고 다시 배포합니다. 해설은 키만 있으면 누구나 쓸 수 있고(1인당 1시간 10회 정도로 제한), 장기 추정은 비밀번호까지 있어야 쓸 수 있습니다.
 
 - `GEMINI_API_KEY`: Google AI Studio에서 받은 키
-- `GEMINI_PASSWORD`: 화면에서 입력할 비밀번호. 추측하기 어렵게 길게 정하세요.
+- `GEMINI_PASSWORD`: 장기 추정에 쓸 비밀번호. 추측하기 어렵게 길게 정하세요.
